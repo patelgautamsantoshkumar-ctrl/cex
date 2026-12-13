@@ -51,11 +51,10 @@ export const signin = async (req: Request, res: Response, next: NextFunction) =>
         if(!validPassword){
             return res.status(StatusCodes.BAD_REQUEST).json({message:"Invalid password"});
         }
-        const secret:string=<string> process.env.JWT_SECRET;
-        const token = jwt.sign({id:user.id},secret,{expiresIn: "24h"});
+
+        const token = jwt.sign({id:user.id,email:user.email},process.env.JWT_SECRET!,{expiresIn: "24h"});
         res.cookie("token",token,{httpOnly:true,maxAge:  24 * 60 * 60 * 1000,});
         res.status(StatusCodes.ACCEPTED).json({
-
             user: {id:user.id,email:user.email},
             message:"User login successfully",
 
