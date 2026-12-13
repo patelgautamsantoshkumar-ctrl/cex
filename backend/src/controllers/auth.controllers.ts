@@ -1,15 +1,13 @@
 import express, {type Request, type Response,type NextFunction} from "express";
 import {StatusCodes} from "http-status-codes";
-import {signupSchema} from "../validators/auth.schema";
+import {signupSchema,signinSchema} from "../validators/auth.schema";
 import bcrypt from "bcrypt";
-import {addUser,getUserByEmail} from "../repo/User/user.repository";
+import {addUser,getUserByEmail,getpasswordByEmail} from "../repo/User/user.repository";
 
 
 export const signup = async (req: Request, res: Response, next: NextFunction) => {
     try{
-
         const result = await signupSchema.safeParse(req.body);
-
         if (!result.success) {
             res.status(400).json({
                 message: "Email and password are required"
@@ -30,9 +28,35 @@ export const signup = async (req: Request, res: Response, next: NextFunction) =>
             message: "User created successfully",
             user
         });
+    }catch(err){
+        next(err);
+    }
+}
 
+
+
+export const signin = async (req: Request, res: Response, next: NextFunction) => {
+    try{
+        const result = await signinSchema.safeParse(req.body);
+        if (!result.success) {
+            return res.status(StatusCodes.BAD_REQUEST).json({message:"Please enter a valid email or password"});
+        }
+        const {email, password} = result.data;
+
+        const user = await getpasswordByEmail(email);
+        if(user==null){
+            return res.status(StatusCodes.BAD_REQUEST).json({message:"Invalid email or password"});
+        }
+        const validPassword = await bcrypt.compare(password, user.hashed_password);
+        if(!validPassword){
+            return res.status(StatusCodes.BAD_REQUEST).json({message:"Invalid password"});
+        }
+        res.status(StatusCodes.ACCEPTED).json({
+            message:"User login successfully",
+        })
 
     }catch(err){
         next(err);
     }
+
 }
